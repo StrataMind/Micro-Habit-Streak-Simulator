@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Micro Habit Streak Tracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Times New Roman', Georgia, serif; background: #d4d0c8; padding: 40px; }
+        .container { max-width: 650px; margin: 0 auto; background: #ece9d8; border: 2px solid #fff; border-right-color: #808080; border-bottom-color: #808080; box-shadow: 2px 2px 0 rgba(0,0,0,0.1); }
+        .title-bar { background: linear-gradient(to bottom, #0a246a 0%, #0a246a 8%, #0d56a6 92%, #0a246a 100%); padding: 3px 5px; display: flex; align-items: center; gap: 5px; }
+        .title-bar-text { color: white; font-size: 13px; font-weight: bold; font-family: 'Segoe UI', Tahoma, sans-serif; flex: 1; }
+        .window-body { padding: 25px; }
+        .fieldset { border: 2px groove #fff; padding: 15px; margin-bottom: 20px; }
+        .fieldset legend { font-weight: bold; color: #000; padding: 0 5px; font-size: 14px; }
+        .form-row { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 13px; color: #000; }
+        input { width: 100%; padding: 3px 4px; border: 1px solid #7f9db9; font-size: 13px; font-family: 'Segoe UI', Tahoma, sans-serif; background: white; }
+        input:focus { outline: 1px dotted #000; outline-offset: -2px; }
+        .button-group { display: flex; gap: 8px; justify-content: center; margin-top: 20px; }
+        button { padding: 4px 20px; background: linear-gradient(to bottom, #fff 0%, #ece9d8 100%); border: 1px solid #000; border-top-color: #fff; border-left-color: #fff; border-right-color: #808080; border-bottom-color: #808080; font-size: 13px; font-family: 'Segoe UI', Tahoma, sans-serif; cursor: pointer; min-width: 90px; }
+        button:active { border-top-color: #808080; border-left-color: #808080; border-right-color: #fff; border-bottom-color: #fff; }
+        button:focus { outline: 1px dotted #000; outline-offset: -4px; }
+        .status-bar { background: #ece9d8; border-top: 1px solid #fff; padding: 3px 5px; font-size: 12px; font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; gap: 10px; }
+        .status-item { border: 1px solid #808080; border-top-color: #404040; border-left-color: #404040; padding: 2px 8px; background: #fff; }
+        .results { margin-top: 20px; }
+        .habit-display { background: #fff; border: 2px inset #808080; padding: 10px; margin-bottom: 15px; text-align: center; font-weight: bold; font-size: 15px; }
+        .stats-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; background: #fff; border: 1px solid #808080; }
+        .stats-table th { background: #0a246a; color: white; padding: 8px; font-size: 13px; font-family: 'Segoe UI', Tahoma, sans-serif; text-align: center; }
+        .stats-table td { padding: 12px; text-align: center; border: 1px solid #d4d0c8; font-size: 20px; font-weight: bold; }
+        .calendar-container { border: 2px groove #fff; padding: 15px; background: #fff; }
+        .calendar-header-text { text-align: center; font-weight: bold; margin-bottom: 10px; font-size: 13px; }
+        .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .day { aspect-ratio: 1; background: #ece9d8; border: 1px solid #808080; display: flex; align-items: center; justify-content: center; font-size: 11px; font-family: 'Segoe UI', Tahoma, sans-serif; cursor: pointer; }
+        .day:active { border-style: inset; }
+        .day.completed { background: #316ac5; color: white; font-weight: bold; }
+        .day.future { background: #d4d0c8; color: #808080; cursor: not-allowed; }
+        .calendar-header { font-weight: bold; background: #0a246a; color: white; cursor: default; border: 1px solid #000; }
+        .legend-box { display: flex; gap: 15px; justify-content: center; margin-top: 10px; font-size: 11px; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .legend-color { width: 16px; height: 16px; border: 1px solid #000; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title-bar">
+            <span class="title-bar-text">📅 Micro Habit Streak Tracker</span>
+        </div>
+        <div class="window-body">
+            <fieldset class="fieldset">
+                <legend>Habit Configuration</legend>
+                <div class="form-row">
+                    <label>Habit Name:</label>
+                    <input type="text" id="habit" placeholder="Enter your habit">
+                </div>
+                <div class="form-row">
+                    <label>Start Date:</label>
+                    <input type="date" id="startDate">
+                </div>
+                <div class="form-row">
+                    <label>Goal Duration (days):</label>
+                    <input type="number" id="goalDuration" placeholder="30" min="1" max="365">
+                </div>
+                <div class="button-group">
+                    <button onclick="saveHabit()">Start</button>
+                    <button onclick="resetHabit()">Reset</button>
+                </div>
+            </fieldset>
+
+            <div class="results" id="results" style="display:none">
+                <div class="habit-display" id="habitTitle"></div>
+                
+                <table class="stats-table">
+                    <tr>
+                        <th>Streak Days</th>
+                        <th>Completion</th>
+                        <th>Remaining</th>
+                    </tr>
+                    <tr>
+                        <td id="streakDays">0</td>
+                        <td id="completion">0%</td>
+                        <td id="remaining">0</td>
+                    </tr>
+                </table>
+
+                <div class="calendar-container">
+                    <div class="calendar-header-text">Calendar - Click to mark complete</div>
+                    <div class="calendar" id="calendar"></div>
+                    <div class="legend-box">
+                        <div class="legend-item"><div class="legend-color" style="background:#316ac5"></div>Completed</div>
+                        <div class="legend-item"><div class="legend-color" style="background:#ece9d8"></div>Pending</div>
+                        <div class="legend-item"><div class="legend-color" style="background:#d4d0c8"></div>Future</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="status-bar">
+            <div class="status-item" id="statusText">Ready</div>
+        </div>
+    </div>
+
+    <script>
+        let habitData = JSON.parse(localStorage.getItem('habitData')) || { completedDays: [] };
+
+        function updateStatus(msg) {
+            document.getElementById('statusText').textContent = msg;
+        }
+
+        function saveHabit() {
+            const habit = document.getElementById('habit').value.trim();
+            const startDate = document.getElementById('startDate').value;
+            const goalDuration = parseInt(document.getElementById('goalDuration').value);
+
+            if (!habit || !startDate || !goalDuration) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            habitData = { habit, startDate, goalDuration, completedDays: [] };
+            localStorage.setItem('habitData', JSON.stringify(habitData));
+            updateStatus('Habit saved successfully');
+            renderHabit();
+        }
+
+        function renderHabit() {
+            if (!habitData.habit) return;
+
+            const start = new Date(habitData.startDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const daysPassed = Math.floor((today - start) / (1000 * 60 * 60 * 24)) + 1;
+            const maxDay = Math.max(0, Math.min(daysPassed, habitData.goalDuration));
+            const streakDays = habitData.completedDays.filter(d => d <= maxDay).length;
+            const completion = Math.round((streakDays / habitData.goalDuration) * 100);
+            const remaining = Math.max(0, habitData.goalDuration - streakDays);
+
+            document.getElementById('habitTitle').textContent = habitData.habit;
+            document.getElementById('streakDays').textContent = streakDays;
+            document.getElementById('completion').textContent = completion + '%';
+            document.getElementById('remaining').textContent = remaining;
+
+            const calendar = document.getElementById('calendar');
+            calendar.innerHTML = '';
+
+            ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'day calendar-header';
+                header.textContent = day;
+                calendar.appendChild(header);
+            });
+
+            for (let i = 0; i < start.getDay(); i++) {
+                calendar.appendChild(document.createElement('div')).className = 'day';
+            }
+
+            for (let i = 1; i <= habitData.goalDuration; i++) {
+                const day = document.createElement('div');
+                day.className = 'day';
+                day.textContent = i;
+                
+                if (habitData.completedDays.includes(i)) day.classList.add('completed');
+                else if (i > maxDay) day.classList.add('future');
+
+                if (i <= maxDay) day.onclick = () => toggleDay(i);
+                calendar.appendChild(day);
+            }
+
+            document.getElementById('results').style.display = 'block';
+            updateStatus(`Tracking: ${habitData.habit} | ${streakDays}/${habitData.goalDuration} days`);
+        }
+
+        function toggleDay(dayNum) {
+            const idx = habitData.completedDays.indexOf(dayNum);
+            idx > -1 ? habitData.completedDays.splice(idx, 1) : habitData.completedDays.push(dayNum);
+            localStorage.setItem('habitData', JSON.stringify(habitData));
+            renderHabit();
+        }
+
+        function resetHabit() {
+            if (confirm('Reset habit tracker?')) {
+                localStorage.removeItem('habitData');
+                habitData = { completedDays: [] };
+                document.getElementById('habit').value = '';
+                document.getElementById('goalDuration').value = '';
+                document.getElementById('results').style.display = 'none';
+                updateStatus('Ready');
+            }
+        }
+
+        window.onload = () => {
+            document.getElementById('startDate').valueAsDate = new Date();
+            if (habitData.habit) {
+                document.getElementById('habit').value = habitData.habit;
+                document.getElementById('startDate').value = habitData.startDate;
+                document.getElementById('goalDuration').value = habitData.goalDuration;
+                renderHabit();
+            }
+        };
+    </script>
+</body>
+</html>
